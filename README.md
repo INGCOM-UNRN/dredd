@@ -389,14 +389,14 @@ src/dredd/
 |:--|:--|
 | `dredd init` | Inicializa un espacio de trabajo de Dredd con carpetas estructuradas y mapeo declarativo en dredd.yaml. |
 | `dredd eval` | Clona/actualiza el repositorio o evalúa entregas locales, ejecuta el análisis con Ripley y genera el informe Markdown. |
-| `dredd plagiarism` | Calcula la matriz de similitud Winnowing entre todas las entregas descargadas. |
-| `dredd map` | Mapeo interactivo y heurístico entre archivos C de estudiantes y especificaciones de la guía. |
+| `dredd plagiarism` | Calcula la matriz de similitud (JPlag o Winnowing) entre todas las entregas descargadas. |
+| `dredd map` | Mapeo interactivo y heurístico entre archivos fuente de estudiantes y especificaciones de la guía. |
 | `dredd export` | Exporta calificaciones CSV, paquete ZIP de retroalimentación y dashboard consolidado de cohorte. |
 | `dredd export-report` | Convierte un informe Markdown (CommonMark con tablas) a HTML autocontenido o PDF. |
 | `dredd fuzz-gen` | fuzz-gen: endurece el banco generando casos límite contra la solución modelo. |
 | `dredd oral-guide` | oral-exam-companion: genera una guía de preguntas para coloquio/defensa. |
 | `dredd multiplex` | Alias docente de conveniencia que delega la generación de variantes y asignación en Deckard. |
-| `dredd doctor` | Verifica dependencias externas del sistema (GCC, Valgrind, Bubblewrap, Git, Ripley). |
+| `dredd doctor` | Verifica dependencias externas del sistema según el perfil de lenguaje (Git, compiladores, sandbox y satélites). |
 | `dredd rerun` | Re-ejecuta la evaluación sobre entregas desaprobadas o con observaciones críticas. |
 | `dredd export-guarani` | Exporta las calificaciones finales en formato estándar de actas de SIU Guaraní. |
 | `dredd serve-dashboard`, `dredd dashboard` | Inicia un servidor web local para visualizar el dashboard de notas y plagio. |
