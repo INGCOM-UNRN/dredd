@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import re
 import shutil
@@ -128,6 +129,38 @@ class AdaptadorJava(AdaptadorLenguaje):
             }))
         return salida
 
+    def _parsear_junit_xml(self, report_dirs: List[Path]) -> List[Dict[str, Any]]:
+        casos: List[Dict[str, Any]] = []
+        for rdir in report_dirs:
+            if not rdir.is_dir():
+                continue
+            for xml_f in sorted(rdir.glob("TEST-*.xml")):
+                try:
+                    root = ET.fromstring(xml_f.read_text(encoding="utf-8", errors="replace"))
+                except ET.ParseError:
+                    continue
+                for tc in root.findall("testcase"):
+                    nombre = f"{tc.attrib.get('classname', xml_f.stem)}.{tc.attrib.get('name', 'test')}"
+                    falla = tc.find("failure")
+                    if falla is None:
+                        falla = tc.find("error")
+                    if tc.find("skipped") is not None:
+                        continue
+                    passed = falla is None
+                    msg = (falla.attrib.get("message") or falla.text or "") if falla is not None else ""
+                    casos.append({
+                        "name": nombre,
+                        "passed": passed,
+                        "input_data": "",
+                        "expected_output": "",
+                        "actual_output": "",
+                        "return_code": 0 if passed else 1,
+                        "timed_out": False,
+                        "memory_leak": False,
+                        "sanitizer_error": msg.strip(),
+                    })
+        return casos
+
     def ejecutar_pruebas(
         self,
         ruta: Path,
@@ -135,6 +168,44 @@ class AdaptadorJava(AdaptadorLenguaje):
         checks: Any = None,
     ) -> List[Dict[str, Any]]:
         from dredd.core.sandbox import execute_sandboxed
+
+        tiene_gradle = (ruta / "build.gradle").is_file() or (ruta / "build.gradle.kts").is_file()
+        tiene_maven = (ruta / "pom.xml").is_file()
+        if tiene_gradle or tiene_maven:
+            timeout_build = float(getattr(checks, "sandbox_timeout_seconds", 60.0))
+            if tiene_gradle:
+                gradlew = ruta / "gradlew"
+                cmd_build = [str(gradlew), "test", "--no-daemon"] if gradlew.is_file() else (
+                    [shutil.which("gradle") or "gradle", "test", "--no-daemon"]
+                )
+                report_dirs = [ruta / "build" / "test-results" / "test"]
+            else:
+                cmd_build = [shutil.which("mvn") or "mvn", "-B", "test"]
+                report_dirs = [ruta / "target" / "surefire-reports"]
+
+            if shutil.which(cmd_build[0]) or Path(cmd_build[0]).is_file():
+                rc, out, err, timed_out = execute_sandboxed(
+                    cmd=cmd_build,
+                    input_data="",
+                    timeout=max(timeout_build, 60.0),
+                    max_memory_mb=0,
+                    workspace=ruta,
+                    allow_nostromo=False,
+                )
+                casos_xml = self._parsear_junit_xml(report_dirs)
+                if casos_xml:
+                    return casos_xml
+                return [{
+                    "name": "build-test",
+                    "passed": (rc == 0) and not timed_out,
+                    "input_data": "",
+                    "expected_output": "",
+                    "actual_output": out.strip(),
+                    "return_code": rc,
+                    "timed_out": timed_out,
+                    "memory_leak": False,
+                    "sanitizer_error": err.strip() if rc != 0 else "",
+                }]
 
         fuentes = self.archivos_fuente(ruta)
         pares = recolectar_pares_io_locales(ruta)

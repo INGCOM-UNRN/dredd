@@ -284,3 +284,58 @@ def test_plagio_winnowing_y_doctor_multilenguaje(tmp_path: Path, monkeypatch):
     assert cfg_leg.get_language() == "c"
     assert resolve_sibling_cli("daedalus") is not None
     assert any(c["nombre"] == "jplag" for c in diagnosticar(lang="all"))
+
+
+def test_java_gradle_junit_xml_y_oraculo_5_plagio_trilenguaje(tmp_path: Path):
+    # 1. Gradle / JUnit XML en AdaptadorJava
+    proj_gradle = tmp_path / "proj_gradle"
+    xml_dir = proj_gradle / "build" / "test-results" / "test"
+    xml_dir.mkdir(parents=True)
+    (proj_gradle / "build.gradle").write_text("plugins { id 'java' }\n", encoding="utf-8")
+    (xml_dir / "TEST-AppTest.xml").write_text(
+        '<testsuite tests="2" failures="1">'
+        '<testcase classname="AppTest" name="testOk"/>'
+        '<testcase classname="AppTest" name="testFalla"><failure message="esperado 42"/></testcase>'
+        '</testsuite>',
+        encoding="utf-8",
+    )
+    adapt_java = resolver_adaptador("java")
+    casos = adapt_java._parsear_junit_xml([xml_dir])
+    assert len(casos) == 2
+    assert casos[0]["passed"] is True
+    assert casos[1]["passed"] is False and "esperado 42" in casos[1]["sanitizer_error"]
+
+    # 2. Oráculo 5: detección de copias con renombre en Java vs entregas originales
+    coh_java = tmp_path / "plagio_java"
+    (coh_java / "a").mkdir(parents=True)
+    (coh_java / "b").mkdir(parents=True)
+    (coh_java / "c").mkdir(parents=True)
+    (coh_java / "a" / "Sol.java").write_text(
+        "public class Sol {\n"
+        "    public static int sumarPositivos(int[] nums) {\n"
+        "        int acum = 0;\n"
+        "        for (int x : nums) { if (x > 0) acum += x * 2; }\n"
+        "        return acum;\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (coh_java / "b" / "Sol.java").write_text(
+        "public class Sol {\n"
+        "    public static int calcularTotal(int[] datos) {\n"
+        "        int suma = 0;\n"
+        "        for (int item : datos) { if (item > 0) suma += item * 2; }\n"
+        "        return suma;\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (coh_java / "c" / "Sol.java").write_text(
+        'public class Sol { public static void main(String[] a) { System.out.println("ok"); } }\n',
+        encoding="utf-8",
+    )
+    det_java = PlagiarismDetector(threshold=0.8, engine="winnowing", language="java")
+    pares_java = det_java.analyze_submissions(coh_java)
+    assert len(pares_java) == 1
+    assert {pares_java[0].student_a, pares_java[0].student_b} == {"a", "b"}
+    assert pares_java[0].similarity_pct == 100.0
