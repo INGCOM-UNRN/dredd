@@ -30,11 +30,38 @@ def test_cluster_por_estudiante_y_ultima_revision(tmp_path):
     escribir(tmp_path / "luis" / "r1i", _analisis("0x3001h"))
     datos = agrupar_cohorte(tmp_path)
     assert datos["estudiantes"] == 2
+    assert datos["aprobados"] == 0 and datos["tasa_aprobacion"] == 0.0
+    assert datos["por_herramienta"]["gaff"] == {"alumnos": 2, "porcentaje": 100.0, "hallazgos": 2}
     assert datos["errores"][0] == {"id": "gaff:0x3001h", "alumnos": 2, "porcentaje": 100.0, "categoria": "memoria",
                                    "enlace": datos["errores"][0]["enlace"], "ejemplo": "falla 0x3001h"}
     assert len(datos["errores"]) == 1
     res = runner.invoke(app, ["cluster-errors", str(tmp_path), "--json"])
     assert json.loads(res.stdout)["temas"][0]["categoria"] == "memoria"
+
+
+def test_cohorte_tasa_aprobacion_y_herramientas(tmp_path):
+    escribir(tmp_path / "ana" / "r1i", _analisis("0x3001h"))
+    # beto sin errores (solo advertencia) y carla con hallazgo de daedalus
+    (tmp_path / "beto" / "r1i").mkdir(parents=True)
+    (tmp_path / "beto" / "r1i" / "hallazgos.json").write_text(json.dumps({
+        "schema_version": "1.0.0",
+        "hallazgos": [{"id": "daedalus:CC", "herramienta": "daedalus", "codigo": "CC",
+                       "categoria": "complejidad", "severidad": "advertencia", "mensaje": "complejidad alta"}],
+    }), encoding="utf-8")
+    (tmp_path / "carla" / "r1i").mkdir(parents=True)
+    (tmp_path / "carla" / "r1i" / "hallazgos.json").write_text(json.dumps({
+        "schema_version": "1.0.0",
+        "hallazgos": [],
+    }), encoding="utf-8")
+    datos = agrupar_cohorte(tmp_path)
+    assert datos["estudiantes"] == 3
+    assert datos["aprobados"] == 2
+    assert datos["tasa_aprobacion"] == 66.7
+    assert datos["por_herramienta"]["daedalus"] == {"alumnos": 1, "porcentaje": 33.3, "hallazgos": 1}
+    res = runner.invoke(app, ["cluster-errors", str(tmp_path)])
+    assert res.exit_code == 0
+    assert "66.7% de aprobación" in res.stdout
+    assert "daedalus" in res.stdout
 
 
 def test_auditoria(tmp_path, monkeypatch):

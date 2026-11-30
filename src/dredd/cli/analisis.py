@@ -482,6 +482,16 @@ def cmd_cluster_errors(
     if not datos["estudiantes"]:
         console.print(f"[yellow]No hay hallazgos.json en {raiz}: corré antes la evaluación (dredd eval).[/yellow]")
         return
+    console.print(
+        f"[bold]Cohorte:[/bold] {datos['aprobados']}/{datos['estudiantes']} sin errores "
+        f"({datos['tasa_aprobacion']}% de aprobación)"
+    )
+    if datos.get("por_herramienta"):
+        resumen_herr = ", ".join(
+            f"{herr}: {info['alumnos']} est. ({info['hallazgos']} hallazgos)"
+            for herr, info in datos["por_herramienta"].items()
+        )
+        console.print(f"[bold]Por herramienta:[/bold] {resumen_herr}")
     temas = Table(title=f"Temas con más errores ({datos['estudiantes']} estudiantes)")
     for columna in ("Tema", "Estudiantes", "%", "Apunte"):
         temas.add_column(columna)

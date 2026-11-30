@@ -115,21 +115,43 @@ def agrupar(hallazgos_por_alumno: Dict[Any, List[Dict[str, Any]]]) -> Dict[str, 
     `cluster-errors` (workspace de corrección) y `cohorte` (repos de Classroom)."""
     por_id: Dict[str, set] = defaultdict(set)
     por_categoria: Dict[str, set] = defaultdict(set)
+    por_herramienta_alumnos: Dict[str, set] = defaultdict(set)
+    por_herramienta_total: Dict[str, int] = defaultdict(int)
     info: Dict[str, Dict[str, Any]] = {}
+    aprobados = 0
     for alumno, hallazgos in hallazgos_por_alumno.items():
+        tiene_error = False
         for h in hallazgos:
-            ident = str(h.get("id") or f"{h.get('herramienta', 'ripley')}:{h.get('codigo')}")
+            herramienta = str(h.get("herramienta") or "ripley")
+            ident = str(h.get("id") or f"{herramienta}:{h.get('codigo')}")
             categoria = str(h.get("categoria")) if h.get("categoria") in CATEGORIAS else "estilo"
+            if str(h.get("severidad", "")).lower() == "error":
+                tiene_error = True
             por_id[ident].add(alumno)
             por_categoria[categoria].add(alumno)
+            por_herramienta_alumnos[herramienta].add(alumno)
+            por_herramienta_total[herramienta] += 1
             info.setdefault(ident, {"categoria": categoria, "enlace": h.get("enlace"), "ejemplo": h.get("mensaje", "")})
+        if not tiene_error:
+            aprobados += 1
     total = len(hallazgos_por_alumno)
     errores = [{"id": i, "alumnos": len(a), "porcentaje": round(100 * len(a) / total, 1) if total else 0.0, **info[i]}
                for i, a in por_id.items()]
     temas = [{"categoria": c, "descripcion": CATEGORIAS[c][0], "alumnos": len(a),
               "porcentaje": round(100 * len(a) / total, 1) if total else 0.0, "enlace": enlace_apunte(c)}
              for c, a in por_categoria.items()]
+    por_herramienta = {
+        herr: {
+            "alumnos": len(alumnos),
+            "porcentaje": round(100 * len(alumnos) / total, 1) if total else 0.0,
+            "hallazgos": por_herramienta_total[herr],
+        }
+        for herr, alumnos in sorted(por_herramienta_alumnos.items(), key=lambda par: (-len(par[1]), par[0]))
+    }
     return {"schema_version": "1.0.0", "estudiantes": total,
+            "aprobados": aprobados,
+            "tasa_aprobacion": round(100 * aprobados / total, 1) if total else 0.0,
+            "por_herramienta": por_herramienta,
             "errores": sorted(errores, key=lambda e: (-e["alumnos"], e["id"])),
             "temas": sorted(temas, key=lambda t: (-t["alumnos"], t["categoria"]))}
 
