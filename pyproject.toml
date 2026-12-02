@@ -1,6 +1,6 @@
 [project]
 name = "dredd"
-version = "2.1.0"
+version = "2027-A.0"
 description = "Multi-channel batch autograder and submission manager for programming courses (C, Python, Java; GitHub Classroom & Moodle)"
 readme = "README.md"
 license = {text = "GPL-3.0-or-later"}
