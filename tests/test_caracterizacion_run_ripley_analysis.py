@@ -25,5 +25,10 @@ def test_el_golden_cubre_todos_los_escenarios():
 
 @pytest.mark.parametrize("escenario", sorted(GOLDEN))
 def test_mismo_resultado_y_mismas_llamadas_que_antes_del_refactor(escenario):
+    from dredd import __version__
+
     obtenido = json.loads(json.dumps(_escenarios.ejecutar(escenario), ensure_ascii=False, default=str))
-    assert obtenido == GOLDEN[escenario]
+    esperado = json.loads(json.dumps(GOLDEN[escenario]))
+    if isinstance(esperado.get("resultado"), dict) and "version" in esperado["resultado"]:
+        esperado["resultado"]["version"] = __version__
+    assert obtenido == esperado
