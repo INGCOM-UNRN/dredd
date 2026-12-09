@@ -540,7 +540,7 @@ def _sin_main(origen: Path, destino: Path) -> Path:
 def _casos_con_driver(ex: Any, c_files: List[Path], tmp_dir: Path, workspace: Path,
                       juntas: bool = False, incluir: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Casos de un ejercicio de funciones (Ola 32): el código del alumno, con su main renombrado, se
-    enlaza con el driver de deckard, que llama a las funciones del enunciado con cada entrada. Con
+    enlaza con el driver de `deckard-c cubrir`, que llama a las funciones del enunciado con cada entrada. Con
     `juntas`, todas las fuentes (la carpeta de un ejercicio con Makefile); si no, el primer archivo
     que enlace (archivos individuales)."""
     driver = tmp_dir / f"driver_{ex.id}.c"

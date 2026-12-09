@@ -93,8 +93,8 @@ el ítem de la guía:
     ejercicio1: ej-5-4-numeros-primos
 ```
 
-Los ejercicios de funciones traen sus casos en `tests/funciones/` (los genera `deckard exercise
-cubrir`): el archivo del alumno, con su `main` renombrado, se compila con el `driver.c` del
+Los ejercicios de funciones traen sus casos en `tests/funciones/` (los genera `deckard-c cubrir`,
+antes `deckard exercise cubrir`): el archivo del alumno, con su `main` renombrado, se compila con el `driver.c` del
 ejercicio, que llama a las funciones del enunciado con cada entrada. Así el `main` de cada alumno
 no influye en el resultado; si falta una función o cambió su prototipo, el caso lo dice.
 
@@ -105,7 +105,8 @@ deja de avisar.
 #### Targets del docente (`dredd.mk`)
 
 Una práctica creada con `deckard guide practica` trae, del lado del docente, una carpeta
-`<práctica>-dredd/` con `dredd.mk`, las pruebas ocultas y `targets.json`. Con
+`<práctica>-dredd/` con `dredd.mk`, las pruebas ocultas y `targets.json` (en una práctica de C,
+deckard genera esas pruebas con deckard-c, que tiene que estar instalado). Con
 `targets_docente: <esa carpeta>` en la regla de la actividad de `dredd.yaml`, la evaluación
 copia `dredd.mk` y `.dredd/` en la entrega (los Makefiles de plantilla-TP los incluyen), compila
 las librerías y corre cada `make dredd-…` en los ejercicios que declara; después los quita. En

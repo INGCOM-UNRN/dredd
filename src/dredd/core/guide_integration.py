@@ -27,7 +27,7 @@ class GuideExercise:
     archivos_requeridos: List[str] = field(default_factory=list)
     enunciado: str = ""
     pistas: List[str] = field(default_factory=list)
-    # Ejercicio de funciones (Ola 32): el driver de deckard (tests/funciones/driver.c) y sus casos,
+    # Ejercicio de funciones (Ola 32): el driver de `deckard-c cubrir` (tests/funciones/driver.c) y sus casos,
     # que se corren con el archivo del alumno enlazado al driver, no con su propio main.
     driver_c: str = ""
     casos_funciones: List[Dict[str, Any]] = field(default_factory=list)
