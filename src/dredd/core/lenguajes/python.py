@@ -222,7 +222,7 @@ class AdaptadorPython(AdaptadorLenguaje):
     def chequeos_doctor(self) -> List[Tuple[str, str, bool, str]]:
         return [
             ("python3", "Intérprete Python para verificar y ejecutar entregas", True, "Instalá Python >= 3.11"),
-            ("deckard-python", "Casos de E/S con la semántica del banco (sin los mensajes de input())", True,
+            ("deckard-python", "Casos de E/S con la semántica del banco (sin los mensajes de input())", False,
              "uv tool install git+https://github.com/INGCOM-UNRN/deckard-python"),
             ("ripley-py", "Orquestador estático pedagógico para Python (R6)", False, "uv tool install git+https://github.com/INGCOM-UNRN/ripley-py"),
             ("pytest", "Runner de pruebas unitarias Python", False, "pip install pytest"),

@@ -196,7 +196,7 @@ un `<id>.py` por ejercicio, `resumen.md` y `entrega.json`. Se ingiere como cualq
 - **Casos:** cada `<id>.py` se corre contra los casos de su ejercicio, ocultos incluidos, con
   `deckard-python casos`. Es la semántica del banco: los mensajes de `input()` no cuentan, y se compara
   por `lineas`, `exacto` o `numeros` según el ejercicio. Es la misma que «Probar casos» de hijitus.
-  Sin deckard-python (`dredd doctor --lang python` lo pide), se usa la comparación de siempre.
+  Sin deckard-python (`dredd doctor --lang python` lo recomienda), se usa la comparación de siempre.
 - **Evidencia:** el informe incluye lo que registró hijitus (`hijitus` en el resultado): el estado de
   cada ejercicio, las pistas vistas y las pruebas. Cada `.py` trae una cabecera de comentario con el
   `sha256` del código, y un archivo cambiado después de armar la entrega da un aviso informativo (DPY102).
