@@ -147,10 +147,19 @@ class AdaptadorPython(AdaptadorLenguaje):
     ) -> List[Dict[str, Any]]:
         from dredd.core.sandbox import execute_sandboxed
 
+        from dredd.core.lenguajes.python_casos import correr_casos_guia
+
         fuentes = self.archivos_fuente(ruta)
         tests_py = [f for f in fuentes if f.name.startswith("test_") or f.name.endswith("_test.py")]
         if tests_py:
             return _ejecutar_pytest(ruta)
+
+        # Una guía: cada <id>.py contra los casos de su ejercicio, con la semántica de deckard-python
+        # (los mensajes de input() no cuentan). Sin deckard-python, la comparación de siempre.
+        if guide is not None and getattr(guide, "exercises", None):
+            casos_guia = correr_casos_guia(guide, [f for f in fuentes if f not in tests_py])
+            if casos_guia is not None:
+                return casos_guia
 
         pares = recolectar_pares_io_locales(ruta)
         if not pares:
@@ -213,6 +222,8 @@ class AdaptadorPython(AdaptadorLenguaje):
     def chequeos_doctor(self) -> List[Tuple[str, str, bool, str]]:
         return [
             ("python3", "Intérprete Python para verificar y ejecutar entregas", True, "Instalá Python >= 3.11"),
+            ("deckard-python", "Casos de E/S con la semántica del banco (sin los mensajes de input())", True,
+             "uv tool install git+https://github.com/INGCOM-UNRN/deckard-python"),
             ("ripley-py", "Orquestador estático pedagógico para Python (R6)", False, "uv tool install git+https://github.com/INGCOM-UNRN/ripley-py"),
             ("pytest", "Runner de pruebas unitarias Python", False, "pip install pytest"),
         ]
@@ -241,6 +252,10 @@ class AdaptadorPython(AdaptadorLenguaje):
         comp = self.compilar_o_verificar(target_path, checks=checks)
         ast_findings = self.analizar_estatico(target_path, checks=checks)
         all_findings = binary_findings + ast_findings
+        from dredd.core.lenguajes.python_casos import evidencia_hijitus, hallazgos_de_evidencia
+
+        evidencia = evidencia_hijitus(target_path, self.archivos_fuente(target_path))
+        all_findings = all_findings + [normalizar_hallazgo_yutani(h) for h in hallazgos_de_evidencia(evidencia)]
         casos = self.ejecutar_pruebas(target_path, guide=guide, checks=checks)
         tests_dict: Dict[str, Any] = {}
         if casos:
@@ -264,6 +279,8 @@ class AdaptadorPython(AdaptadorLenguaje):
             "tests": tests_dict,
             "valgrind": _valgrind_inactivo(),
             "baseline_info": baseline_info,
+            # La entrega de hijitus (entrega.json): estado, pistas, pruebas e integridad de cada .py.
+            "hijitus": evidencia,
             "metrics": {
                 "source_files_count": len(fuentes),
                 "ast_findings_count": len(all_findings),

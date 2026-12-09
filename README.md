@@ -189,6 +189,18 @@ dredd moodle paquete --planilla Calificaciones.csv --notas calificaciones/califi
   planilla no la trae, hay que indicarla con `--maximo`.
 - **Volver a descargar:** Moodle ignora una fila si la nota cambió allá después de bajar la planilla.
 
+#### Guías Python entregadas desde hijitus
+hijitus arma la entrega de una guía de un banco de deckard (Archivo › Entregar la guía…): un zip con
+un `<id>.py` por ejercicio, `resumen.md` y `entrega.json`. Se ingiere como cualquier entrega de Moodle.
+
+- **Casos:** cada `<id>.py` se corre contra los casos de su ejercicio, ocultos incluidos, con
+  `deckard-python casos`. Es la semántica del banco: los mensajes de `input()` no cuentan, y se compara
+  por `lineas`, `exacto` o `numeros` según el ejercicio. Es la misma que «Probar casos» de hijitus.
+  Sin deckard-python (`dredd doctor --lang python` lo pide), se usa la comparación de siempre.
+- **Evidencia:** el informe incluye lo que registró hijitus (`hijitus` en el resultado): el estado de
+  cada ejercicio, las pistas vistas y las pruebas. Cada `.py` trae una cabecera de comentario con el
+  `sha256` del código, y un archivo cambiado después de armar la entrega da un aviso informativo (DPY102).
+
 ---
 
 ### 3. Herramientas de Auditoría y Reportes
