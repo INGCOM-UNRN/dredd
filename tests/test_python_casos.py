@@ -112,6 +112,28 @@ def test_casos_con_deckard_python_de_mentira(tmp_path, monkeypatch):
     assert c["passed"] is False and "suma.py" in c["sanitizer_error"]
 
 
+def test_pruebas_yaml_con_deckard_python_de_mentira(tmp_path, monkeypatch):
+    """Las de pruebas.yaml (deckard-python §3.5): las de función, las opacas sin datos y los mensajes."""
+    falso = tmp_path / "dp.py"
+    falso.write_text(
+        "import json\n"
+        "print(json.dumps({'schema_version': 1, 'ok': False, 'error': None, 'total': 2, 'bien': 0,\n"
+        "  'casos': [{'nombre': 'f', 'tipo': 'funcion', 'oculto': False, 'verificacion': False, 'opaca': False,\n"
+        "             'veredicto': 'distinto', 'error': None, 'linea': None, 'mensaje': 'Revisá el caso base.',\n"
+        "             'entrada': 'suma(2, 3)', 'esperada': '5', 'obtenida': '6',\n"
+        "             'salida_esperada': '', 'salida_obtenida': 'hola\\n'},\n"
+        "            {'nombre': 'o', 'tipo': 'funcion', 'oculto': False, 'verificacion': False, 'opaca': True,\n"
+        "             'veredicto': 'distinto', 'error': None, 'linea': None, 'mensaje': None}]}))\n"
+    )
+    monkeypatch.setenv("DECKARD_PYTHON", f"{sys.executable} {falso}")
+    casos = correr_casos_guia(_guia(tmp_path), [_entrega(tmp_path / "alumno") / "suma.py"])
+    assert [c["name"] for c in casos] == ["suma / f", "suma / o (opaca)"]
+    f, o = casos
+    assert f["call"] == "suma(2, 3)" and f["expected_output"] == "5" and f["actual_output"] == "6"
+    assert f["actual_printed"] == "hola\n" and f["message"] == "Revisá el caso base." and "input_data" not in f
+    assert o["hidden"] is True and "expected_output" not in o and "call" not in o and "message" not in o
+
+
 def _deckard_python_real():
     if shutil.which("deckard-python"):
         return True

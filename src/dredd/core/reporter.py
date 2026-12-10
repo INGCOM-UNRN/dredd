@@ -505,12 +505,19 @@ def _informe_tests(cases, comp, generated, rni_dir, tests) -> None:
             test_lines.append("\n### 🔍 Detalle de Casos de Prueba Fallidos\n")
             for fc in failed_cases:
                 test_lines.append(f"#### Caso: `{fc.get('name')}`")
+                if fc.get("message"):
+                    test_lines.append(f"- **Mensaje:** {fc.get('message')}")
+                if fc.get("call"):
+                    test_lines.append(f"- **Llamada:** `{fc.get('call')}`")
                 if fc.get("input_data"):
                     test_lines.append(f"- **Entrada (`stdin`):**\n```text\n{fc.get('input_data').strip()}\n```")
                 if fc.get("expected_output"):
                     test_lines.append(f"- **Salida esperada:**\n```text\n{fc.get('expected_output').strip()}\n```")
                 if fc.get("actual_output"):
                     test_lines.append(f"- **Salida obtenida:**\n```text\n{fc.get('actual_output').strip()}\n```")
+                if fc.get("call") and ("expected_printed" in fc):
+                    test_lines.append(f"- **Tenía que imprimir:**\n```text\n{fc.get('expected_printed', '').strip()}\n```")
+                    test_lines.append(f"- **Imprimió:**\n```text\n{fc.get('actual_printed', '').strip()}\n```")
                 if fc.get("diff"):
                     test_lines.append(f"- **Diferencia (Diff):**\n```diff\n{fc.get('diff').strip()}\n```")
                 if fc.get("sanitizer_error"):

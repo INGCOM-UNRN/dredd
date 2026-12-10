@@ -100,8 +100,10 @@ def correr_casos_ejercicio(ex: Any, programa: Optional[Path], cmd: List[str], tm
     casos: List[Dict[str, Any]] = []
     for c in datos.get("casos") or []:
         veredicto = str(c.get("veredicto"))
-        reservado = bool(c.get("oculto") or c.get("verificacion"))
-        tipo = " (oculto)" if c.get("oculto") else " (verificación)" if c.get("verificacion") else ""
+        # Las opacas de pruebas.yaml (deckard-python §3.5) tampoco muestran sus datos.
+        reservado = bool(c.get("oculto") or c.get("verificacion") or c.get("opaca"))
+        tipo = (" (oculto)" if c.get("oculto") else " (verificación)" if c.get("verificacion")
+                else " (opaca)" if c.get("opaca") else "")
         caso: Dict[str, Any] = {
             "name": f"{ex.id} / {c.get('nombre')}{tipo}",
             "passed": veredicto == "ok",
@@ -112,8 +114,19 @@ def correr_casos_ejercicio(ex: Any, programa: Optional[Path], cmd: List[str], tm
             "hidden": reservado,
         }
         if not reservado:
-            caso.update(input_data=c.get("entrada", ""), expected_output=c.get("esperada", ""),
-                        actual_output=c.get("obtenida", ""))
+            if c.get("tipo") == "funcion":
+                # La entrada es la llamada, y lo esperado y lo obtenido, los valores (repr).
+                caso.update(call=c.get("entrada", ""), expected_output=c.get("esperada", ""),
+                            actual_output=c.get("obtenida", ""))
+                if "salida_esperada" in c:
+                    caso.update(expected_printed=c.get("salida_esperada", ""),
+                                actual_printed=c.get("salida_obtenida", ""))
+            else:
+                caso.update(input_data=c.get("entrada", ""), expected_output=c.get("esperada", ""),
+                            actual_output=c.get("obtenida", ""))
+        if c.get("mensaje"):
+            # El mensaje de bien o de mal que escribió el docente.
+            caso["message"] = str(c["mensaje"])
         if veredicto != "ok":
             detalle = TEXTO_VEREDICTO.get(veredicto, veredicto)
             if c.get("error"):
